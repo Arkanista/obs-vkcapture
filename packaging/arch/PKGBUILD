@@ -1,0 +1,39 @@
+# Maintainer: Arkanista
+pkgname=obs-vkcapture-window-title-git
+pkgver=1.5.6.r345.4e3cc67
+pkgrel=1
+pkgdesc="OBS Linux Vulkan/OpenGL game capture with dynamic X11/XWayland window title filtering"
+arch=('x86_64')
+url="https://github.com/Arkanista/obs-vkcapture"
+license=('GPL-2.0-or-later')
+depends=('vulkan-icd-loader' 'libgl' 'libegl')
+makedepends=('cmake' 'ninja' 'git' 'vulkan-headers' 'obs-studio' 'libx11' 'libxcb' 'wayland' 'wayland-protocols')
+optdepends=('obs-studio: OBS Studio plugin support')
+provides=('obs-vkcapture')
+conflicts=('obs-vkcapture' 'obs-vkcapture-git')
+
+pkgver() {
+    cd "$startdir/../.."
+    printf "1.5.6.r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+build() {
+    local cmake_args=(
+        -S "$startdir/../.."
+        -B "$srcdir/build"
+        -G Ninja
+        -DCMAKE_BUILD_TYPE=Release
+        -DCMAKE_INSTALL_PREFIX=/usr
+    )
+
+    if [ ! -d /usr/include/vulkan ] && [ -d "$startdir/../../../Vulkan-Headers/include" ]; then
+        cmake_args+=(-DVulkan_INCLUDE_DIR="$startdir/../../../Vulkan-Headers/include")
+    fi
+
+    cmake "${cmake_args[@]}"
+    cmake --build "$srcdir/build"
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+}
